@@ -448,8 +448,8 @@ class TestSmartAutoLoginAndNMH(unittest.TestCase):
 
     def test_browser_extension_manifest_valid(self):
         root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        ext_dir = os.path.join(root_dir, "browser_extension")
-        ff_dir = os.path.join(root_dir, "browser_extension_firefox")
+        ext_dir = os.path.join(root_dir, "extensions", "chrome")
+        ff_dir = os.path.join(root_dir, "extensions", "firefox")
 
         with open(os.path.join(ext_dir, "manifest.json"), "r", encoding="utf-8") as f:
             manifest = json.load(f)

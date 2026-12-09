@@ -953,7 +953,7 @@ class DesktopAuthenticator:
         os._exit(0)
 
     def get_icon_image(self):
-        icon_path = self.get_resource_path(os.path.join('plugins', 'icon.ico'))
+        icon_path = self.get_resource_path(os.path.join('assets', 'icon.ico'))
         if os.path.exists(icon_path):
             return Image.open(icon_path)
 

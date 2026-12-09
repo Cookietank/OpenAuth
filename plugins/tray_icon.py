@@ -96,7 +96,7 @@ class TrayIconPlugin(PluginBase):
                     AppKit.NSVariableStatusItemLength
                 )
 
-                icon_path = self.app.get_resource_path(os.path.join('plugins', 'icon.icns'))
+                icon_path = self.app.get_resource_path(os.path.join('assets', 'icon.icns'))
                 if os.path.exists(icon_path):
                     image = AppKit.NSImage.alloc().initWithContentsOfFile_(icon_path)
                     image.setSize_(AppKit.NSMakeSize(18.0, 18.0))

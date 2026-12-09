@@ -30,7 +30,7 @@ jobs:
           pip install -r requirements.txt
       - name: Compile check & unit tests
         run: |
-          python -c "import glob, py_compile; [py_compile.compile(f, doraise=True) for f in glob.glob('*.py') + glob.glob('plugins/*.py') + glob.glob('tests/*.py')]; print('py_compile OK')"
+          python -c "import glob, py_compile; [py_compile.compile(f, doraise=True) for f in glob.glob('*.py') + glob.glob('plugins/*.py') + glob.glob('scripts/*.py') + glob.glob('tests/*.py')]; print('py_compile OK')"
           python -m unittest discover -s tests -v
 
   build-windows:
@@ -56,7 +56,7 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - name: Build OpenAuth_v${{ steps.ver.outputs.version }}_win.exe
         run: |
-          pyinstaller --noupx --noconsole --onefile --name "OpenAuth_v${{ steps.ver.outputs.version }}_win" --icon=plugins/icon.ico --add-data "plugins/*;plugins" --collect-all pyzbar --hidden-import keyring.backends.Windows --hidden-import PIL._tkinter_finder --hidden-import uiautomation --hidden-import comtypes --hidden-import nmh_host --hidden-import plugins.smart_uia --exclude-module numpy --exclude-module pandas --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module pytest app.py
+          pyinstaller --noupx --noconsole --onefile --name "OpenAuth_v${{ steps.ver.outputs.version }}_win" --icon=assets/icon.ico --add-data "assets/*;assets" --collect-all pyzbar --hidden-import keyring.backends.Windows --hidden-import PIL._tkinter_finder --hidden-import uiautomation --hidden-import comtypes --hidden-import nmh_host --hidden-import plugins.smart_uia --exclude-module numpy --exclude-module pandas --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module pytest app.py
       - name: Generate SHA256SUMS_win.txt
         shell: pwsh
         run: |
@@ -90,14 +90,14 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - name: Ensure .icns icon
         run: |
-          if [ ! -f plugins/icon.icns ]; then
-            sips -s format icns plugins/icon.ico --out plugins/icon.icns
+          if [ ! -f assets/icon.icns ]; then
+            sips -s format icns assets/icon.ico --out assets/icon.icns
           fi
       - name: Build OpenAuth.app & DMG
         run: |
           VER="${{ steps.ver.outputs.version }}"
           ZBAR_LIB="$(brew --prefix zbar)/lib/libzbar.dylib"
-          pyinstaller --noconsole --windowed --name "OpenAuth_v${VER}" --icon="plugins/icon.icns" --add-data "plugins/*:plugins" --add-binary "${ZBAR_LIB}:." --collect-all pyzbar --hidden-import keyring.backends.macOS --hidden-import AppKit --hidden-import ApplicationServices --hidden-import nmh_host --hidden-import plugins.smart_uia app.py
+          pyinstaller --noconsole --windowed --name "OpenAuth_v${VER}" --icon="assets/icon.icns" --add-data "assets/*:assets" --add-binary "${ZBAR_LIB}:." --collect-all pyzbar --hidden-import keyring.backends.macOS --hidden-import AppKit --hidden-import ApplicationServices --hidden-import nmh_host --hidden-import plugins.smart_uia app.py
           mkdir -p dist/dmg_stage
           mv "dist/OpenAuth_v${VER}.app" dist/dmg_stage/
           ln -s /Applications dist/dmg_stage/Applications
@@ -126,8 +126,8 @@ jobs:
         run: |
           VER="${{ steps.ver.outputs.version }}"
           mkdir -p dist
-          (cd browser_extension && zip -r "../dist/OpenAuth_v${VER}_chrome_edge_ext.zip" .)
-          (cd browser_extension_firefox && zip -r "../dist/OpenAuth_v${VER}_firefox_ext.xpi" .)
+          (cd extensions/chrome && zip -r "../../dist/OpenAuth_v${VER}_chrome_edge_ext.zip" .)
+          (cd extensions/firefox && zip -r "../../dist/OpenAuth_v${VER}_firefox_ext.xpi" .)
           python3 -c "import hashlib, pathlib; lines=[f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}' for p in sorted(pathlib.Path('dist').glob('OpenAuth_*'))]; pathlib.Path('dist/SHA256SUMS_ext.txt').write_text('\n'.join(lines)+'\n', encoding='utf-8')"
       - uses: actions/upload-artifact@v4
         with:

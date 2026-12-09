@@ -50,8 +50,8 @@ OpenAuth uses three tiers so login automation works reliably without fragile fix
 1. **Tier 1 — Zero-Touch Browser Extension (Chrome, Edge & Firefox):**
    - Uses an event-driven `MutationObserver` over OS-authenticated Native Messaging (zero open network ports).
    - Handles Microsoft Entra ID push-approval screens, *"We're struggling to verify your identity"* / skipped screens, verification-button enablement delays, and optional **Auto-Submit Autofilled Password** (off by default in the extension popup).
-   - **Chrome / Edge Setup:** Download & extract `OpenAuth_v1.0.0_chrome_edge_ext.zip` (or load [browser_extension/](browser_extension/)) in `chrome://extensions` with **Developer Mode** on → open popup → **Copy Extension ID** → paste in OpenAuth **Settings → Advanced → Pair Chrome/Edge**.
-   - **Firefox Setup:** Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → select `manifest.json` in [browser_extension_firefox/](browser_extension_firefox/) (or install `OpenAuth_v1.0.0_firefox_ext.xpi`) → click **Pair Firefox** in OpenAuth **Settings → Advanced**.
+   - **Chrome / Edge Setup:** Download & extract `OpenAuth_v1.0.0_chrome_edge_ext.zip` (or load [extensions/chrome/](extensions/chrome/)) in `chrome://extensions` with **Developer Mode** on → open popup → **Copy Extension ID** → paste in OpenAuth **Settings → Advanced → Pair Chrome/Edge**.
+   - **Firefox Setup:** Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → select `manifest.json` in [extensions/firefox/](extensions/firefox/) (or install `OpenAuth_v1.0.0_firefox_ext.xpi`) → click **Pair Firefox** in OpenAuth **Settings → Advanced**.
 
 2. **Tier 2 — OS Accessibility Tree (`Ctrl+Alt+Q`):**
    - Inspects the active window via Windows UI Automation (`uiautomation`) or macOS Accessibility (`AXUIElement`) to locate and submit verification fields directly.
@@ -102,7 +102,7 @@ python -m unittest discover -s tests -v
 **Build Windows `.exe` locally:**
 ```bash
 pip install pyinstaller
-pyinstaller --noupx --noconsole --onefile --name "OpenAuth" --icon=plugins/icon.ico --add-data "plugins/*;plugins" --collect-all pyzbar --hidden-import keyring.backends.Windows --hidden-import PIL._tkinter_finder --hidden-import uiautomation --hidden-import comtypes --hidden-import nmh_host --hidden-import plugins.smart_uia --exclude-module numpy --exclude-module pandas --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module pytest app.py
+pyinstaller --noupx --noconsole --onefile --name "OpenAuth" --icon=assets/icon.ico --add-data "assets/*;assets" --collect-all pyzbar --hidden-import keyring.backends.Windows --hidden-import PIL._tkinter_finder --hidden-import uiautomation --hidden-import comtypes --hidden-import nmh_host --hidden-import plugins.smart_uia --exclude-module numpy --exclude-module pandas --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module pytest app.py
 ```
 
 **Automated Multi-Platform Releases:**  

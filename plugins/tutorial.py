@@ -113,7 +113,7 @@ class TutorialPlugin(PluginBase):
         self.tut_animations.clear()
 
     def _attach_responsive_image(self, parent, img_name, target_width, pack_kwargs):
-        img_path = self.app.get_resource_path(os.path.join('plugins', img_name))
+        img_path = self.app.get_resource_path(os.path.join('assets', img_name))
         if not os.path.exists(img_path):
             tk.Label(parent, text=f"[ Missing Image: {img_name} ]", bg=self.app.colors['bg'], fg="red").pack(**pack_kwargs)
             return
@@ -171,7 +171,7 @@ class TutorialPlugin(PluginBase):
         )
 
     def _add_tut_gif(self, gif_name, target_width=480):
-        gif_path = self.app.get_resource_path(os.path.join('plugins', gif_name))
+        gif_path = self.app.get_resource_path(os.path.join('assets', gif_name))
         if not os.path.exists(gif_path):
             tk.Label(self.tut_content_frame, text=f"[ Missing GIF: {gif_name} ]", bg=self.app.colors['bg'], fg="red").pack(pady=10)
             return

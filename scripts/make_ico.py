@@ -16,11 +16,11 @@ def generate_hd_ico():
     draw.ellipse([(104, 88), (152, 136)], fill="white")
     draw.polygon([(120, 128), (136, 128), (136, 192), (120, 192)], fill="white")
 
-    # Ensure plugins directory exists
-    os.makedirs("plugins", exist_ok=True)
+    # Ensure assets directory exists
+    os.makedirs("assets", exist_ok=True)
     
     # Save it with multiple embedded sizes for Windows to use seamlessly
-    icon_path = os.path.join("plugins", "icon.ico")
+    icon_path = os.path.join("assets", "icon.ico")
     image.save(icon_path, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (32, 32), (16, 16)])
     print(f"✅ Successfully generated HD icon at: {icon_path}")
 
