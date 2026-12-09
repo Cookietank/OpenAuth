@@ -1,0 +1,164 @@
+name: OpenAuth Release Pipeline
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (e.g. 2.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Run Verification Suite
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile check & unit tests
+        run: |
+          python -c "import glob, py_compile; [py_compile.compile(f, doraise=True) for f in glob.glob('*.py') + glob.glob('plugins/*.py') + glob.glob('tests/*.py')]; print('py_compile OK')"
+          python -m unittest discover -s tests -v
+
+  build-windows:
+    name: Build Windows Executable
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}" }
+          $v = $raw.TrimStart('v', 'V')
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Build OpenAuth_v${{ steps.ver.outputs.version }}_win.exe
+        run: |
+          pyinstaller --noupx --noconsole --onefile --name "OpenAuth_v${{ steps.ver.outputs.version }}_win" --icon=plugins/icon.ico --add-data "plugins/*;plugins" --collect-all pyzbar --hidden-import keyring.backends.Windows --hidden-import PIL._tkinter_finder --hidden-import uiautomation --hidden-import comtypes --hidden-import nmh_host --hidden-import plugins.smart_uia --exclude-module numpy --exclude-module pandas --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module pytest app.py
+      - name: Generate SHA256SUMS_win.txt
+        shell: pwsh
+        run: |
+          python -c "import hashlib, pathlib; p=pathlib.Path('dist/OpenAuth_v${{ steps.ver.outputs.version }}_win.exe'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path('dist/SHA256SUMS_win.txt').write_text(f'{h}  {p.name}\n', encoding='utf-8')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-dist
+          path: |
+            dist/OpenAuth_v${{ steps.ver.outputs.version }}_win.exe
+            dist/SHA256SUMS_win.txt
+
+  build-macos:
+    name: Build macOS DMG
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Resolve version
+        id: ver
+        run: |
+          RAW="${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}"
+          echo "version=${RAW#v}" >> "$GITHUB_OUTPUT"
+      - name: Install zbar & Python dependencies
+        run: |
+          brew install zbar
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Ensure .icns icon
+        run: |
+          if [ ! -f plugins/icon.icns ]; then
+            sips -s format icns plugins/icon.ico --out plugins/icon.icns
+          fi
+      - name: Build OpenAuth.app & DMG
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          ZBAR_LIB="$(brew --prefix zbar)/lib/libzbar.dylib"
+          pyinstaller --noconsole --windowed --name "OpenAuth_v${VER}" --icon="plugins/icon.icns" --add-data "plugins/*:plugins" --add-binary "${ZBAR_LIB}:." --collect-all pyzbar --hidden-import keyring.backends.macOS --hidden-import AppKit --hidden-import ApplicationServices --hidden-import nmh_host --hidden-import plugins.smart_uia app.py
+          mkdir -p dist/dmg_stage
+          mv "dist/OpenAuth_v${VER}.app" dist/dmg_stage/
+          ln -s /Applications dist/dmg_stage/Applications
+          hdiutil create -volname "OpenAuth v${VER}" -srcfolder dist/dmg_stage -ov -format UDZO "dist/OpenAuth_v${VER}_macOS.dmg"
+          rm -rf dist/dmg_stage
+          python -c "import hashlib, pathlib; p=pathlib.Path('dist/OpenAuth_v${VER}_macOS.dmg'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path('dist/SHA256SUMS_mac.txt').write_text(f'{h}  {p.name}\n', encoding='utf-8')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dist
+          path: |
+            dist/OpenAuth_v${{ steps.ver.outputs.version }}_macOS.dmg
+            dist/SHA256SUMS_mac.txt
+
+  package-extensions:
+    name: Package Browser Extensions
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version
+        id: ver
+        run: |
+          RAW="${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}"
+          echo "version=${RAW#v}" >> "$GITHUB_OUTPUT"
+      - name: Zip Chrome/Edge & Firefox extensions
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          mkdir -p dist
+          (cd browser_extension && zip -r "../dist/OpenAuth_v${VER}_chrome_edge_ext.zip" .)
+          (cd browser_extension_firefox && zip -r "../dist/OpenAuth_v${VER}_firefox_ext.xpi" .)
+          python3 -c "import hashlib, pathlib; lines=[f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}' for p in sorted(pathlib.Path('dist').glob('OpenAuth_*'))]; pathlib.Path('dist/SHA256SUMS_ext.txt').write_text('\n'.join(lines)+'\n', encoding='utf-8')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ext-dist
+          path: |
+            dist/OpenAuth_v${{ steps.ver.outputs.version }}_chrome_edge_ext.zip
+            dist/OpenAuth_v${{ steps.ver.outputs.version }}_firefox_ext.xpi
+            dist/SHA256SUMS_ext.txt
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos, package-extensions]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve version
+        id: ver
+        run: |
+          RAW="${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}"
+          echo "version=${RAW#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+      - name: Merge SHA256SUMS.txt
+        run: |
+          cat release_assets/SHA256SUMS_*.txt > release_assets/SHA256SUMS.txt
+          rm -f release_assets/SHA256SUMS_*.txt
+          ls -la release_assets/
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v${{ steps.ver.outputs.version }}"
+          name: "OpenAuth v${{ steps.ver.outputs.version }}"
+          generate_release_notes: true
+          files: release_assets/*

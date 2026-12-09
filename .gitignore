@@ -3,18 +3,28 @@ __pycache__/
 *.pyc
 venv/
 env/
+.venv/
 
 # PyInstaller build files
 build/
 dist/
 *.spec
 
-# User Config & Secrets (NEVER upload these!)
+# User Config, Logs & Secrets (NEVER upload these!)
 app_config.json
 tailscale_config.json
 yubikey_config.json
+autologin_config.json
 openauth.log
 *.log
+
+# Release & Tooling Temp Files
+release_notes.txt
+SHA256SUMS.txt
+.DS_Store
+.codegraph/
+
+# Local Dev Scripts
 *.bat
+*.sh
 bump_version.py
-make_ico.py*.sh

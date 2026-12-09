@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "OpenAuth Smart Auto-Login",
+  "version": "1.0.0",
+  "description": "Zero-timing 2FA code autofill powered by OpenAuth via Native Messaging.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "openauth@cookietank.github.io",
+      "strict_min_version": "109.0"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://login.microsoftonline.com/*",
+    "https://login.live.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "OpenAuth Smart Auto-Login"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://login.microsoftonline.com/*",
+        "https://login.live.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

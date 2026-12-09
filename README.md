@@ -66,8 +66,8 @@ Once you have bypassed the security warning, OpenAuth will greet you with a frie
 
 ## ✨ Core Features
 
-* 🔒 **Zero-Trust Secure Storage:** Your MFA secrets are never written to plain text. OpenAuth encrypts and stores them directly in the native Windows Credential Vault.
-* ☁️ **Automatic Updates:** OpenAuth checks GitHub for updates and hot-swaps itself to the latest version.
+* 🔒 **Zero-Trust Secure Storage:** Your MFA secrets are never written to plain text. OpenAuth stores them in the native Windows Credential Vault or macOS Keychain.
+* ☁️ **Automatic Updates:** OpenAuth checks GitHub for updates, verifies `SHA256SUMS.txt` integrity, and hot-swaps itself to the latest version.
 * 📉 **System Tray & Startup:** Automatic startup and easy access from the system tray.
 * 🪶 **Lightweight** Runs silently in the background consuming <50MB of RAM.
 * 🎒 **Data Portability:** Securely backup and export your raw 2FA URIs at any time.
@@ -96,11 +96,11 @@ Interact with your primary 2FA account globally, without ever opening the app.
 * **Auto-Paste:** If enabled in settings, pressing the hotkey will instantly *type* the 6-digit code and press `Enter` using hardware-level keystroke injection.
 * **The 3-Second Rule:** If a code is about to expire, OpenAuth will pop up a warning, wait for the clock to roll over, and copy the fresh code automatically.
 
-### 2. 🤖 Auto-Login (RDP Safe)
-A robust keystroke macro designed to navigate the Microsoft Login portal automatically. 
-* Wait until you reach the Microsoft screen asking you to verify your identity, then press `Ctrl+Alt+Q`.
-* OpenAuth will navigate the DOM via `Tab` keystrokes, wait for RDP network clipboards to sync, paste your code, and log you in.
-* *Note: You can adjust the "Network Delay" and the "Ways to Verify" count in settings to perfectly match your specific enterprise login flow.*
+### 2. 🤖 Smart Auto-Login (3-Tier Zero-Timing + Legacy RDP Fallback)
+OpenAuth now supports three tiers of login automation:
+* **Tier 1 (Zero-Touch Browser Extension):** Load [browser_extension/](file:///c:/Projects/open-auth/browser_extension/manifest.json) in Chrome/Edge (copy its Extension ID and click **Pair Chrome/Edge** in **Settings → Advanced**) or [browser_extension_firefox/](file:///c:/Projects/open-auth/browser_extension_firefox/manifest.json) in Firefox (`about:debugging` → **Load Temporary Add-on** → click **Pair Firefox** in **Settings → Advanced**). Uses a `MutationObserver` and Native Messaging to fill codes without fixed timers, and optionally auto-submits autofilled passwords.
+* **Tier 2 (OS Accessibility Tree):** Pressing `Ctrl+Alt+Q` inspects the active window via Windows UI Automation (or macOS Accessibility) to locate and fill verification fields without blind `Tab`/`sleep` timings.
+* **Tier 3 (Legacy Macro Fallback):** If neither browser extension nor UIA matches (e.g., opaque RDP/Citrix windows), OpenAuth cleanly falls back to the classic `Tab`/`Enter` macro—or you can lock **Auto-Login Mode** to **Legacy Macro Only** in Settings.
 
 ### 3. 📱 Tailscale Phone Sync
 Hosts a micro-API secured by WireGuard and Bearer Tokens to beam codes instantly to your Android phone via your Tailscale VPN.
@@ -148,12 +148,12 @@ Want to read the code, audit the security, or compile it yourself? OpenAuth is 1
 
 **Requirements:**
 * Python 3.10+
-* `pip install pyotp pillow pyzbar keyring pystray keyboard pyautogui`
+* `pip install -r requirements.txt`
 
 **To compile the `.exe` manually:**
 Ensure you are in the project root directory and run the following PyInstaller command:
 ```bash
-pyinstaller --noconsole --onefile --name "OpenAuth" --icon=plugins/icon.ico --add-data "plugins/*;plugins" --collect-all pyzbar --collect-all keyring --hidden-import PIL._tkinter_finder app.py
+pyinstaller --noupx --noconsole --onefile --name "OpenAuth" --icon=plugins/icon.ico --add-data "plugins/*;plugins" --collect-all pyzbar --hidden-import keyring.backends.Windows --hidden-import PIL._tkinter_finder --hidden-import uiautomation --hidden-import comtypes --hidden-import nmh_host --hidden-import plugins.smart_uia --exclude-module numpy --exclude-module pandas --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module pytest app.py
 ```
 ---
 
