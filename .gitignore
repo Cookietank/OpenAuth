@@ -23,6 +23,7 @@ release_notes.txt
 SHA256SUMS.txt
 .DS_Store
 .codegraph/
+.github/context-mode/
 
 # Local Dev Scripts
 *.bat
